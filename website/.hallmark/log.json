@@ -1,0 +1,29 @@
+[
+ {
+  "shape": "Narrative Workflow",
+  "theme": "riso",
+  "axes": "light/grotesk-heavy/chromatic-pink",
+  "hero": "Counter",
+  "nav": "edge-aligned",
+  "footer": "colophon block",
+  "imagery": "product built in slots",
+  "photos": [],
+  "entry": "Unduh APK di hero; rute kedua Lihat cara kerjanya menuju tiga tahap",
+  "fingerprint": "Hanging|Asymmetric spans|Hairline|Solid|Margin-aligned|None",
+  "sections": [
+   "hero Counter: judul kiri, layar aplikasi dua drum di kanan dengan cakram pink mencapai tepi kontainer",
+   "cara kerja: Narrative Workflow tiga tahap bernomor (tiket kode undangan, tiga pelat drum, kartu riwayat)",
+   "keandalan: empat perbaikan GPS sebagai baris label dan penjelasan di atas kertas pink",
+   "unduh: band ink dengan tombol, tiga langkah, catatan build debug, dan kartu rincian APK",
+   "tanya jawab: empat accordion details, jawaban pertama terbuka",
+   "colophon: blok kolofon dengan merek, keterangan build, dan tautan kembali ke atas"
+  ],
+  "signature": "dua drum tinta: peta dilukis ulang sebagai pelat biru, pink, dan hasil timpanya; kata dua di h1 tercetak dua kali dengan geseran 2px/3px; cakram pink bergrain di belakang layar aplikasi",
+  "waived": [
+   "38iii: kata dua di h1 sengaja diberi aksen geser sebagai tanda tangan Riso, satu kata, hanya di hero"
+  ],
+  "prompt": "Buatkan website untuk mengunduh aplikasi, mirip https://kesehatanmotor.terbuka.my.id/, dan perbaiki GPS/lokasi yang kadang mati saat aplikasi tidak terbuka atau cache aplikasi dihapus",
+  "date": "2026-12-27",
+  "mode": "build"
+ }
+]

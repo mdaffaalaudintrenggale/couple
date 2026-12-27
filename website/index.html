@@ -1,0 +1,366 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Couple Locator | Unduh APK berbagi lokasi pasangan</title>
+  <meta name="description" content="Unduh Couple Locator, aplikasi Android untuk berbagi lokasi pasangan yang hanya berjalan selama kalian berdua menyalakannya.">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+  <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Lewati ke konten</a>
+
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="map-art" viewBox="0 0 360 300">
+        <rect width="360" height="300" fill="var(--plate-base)"/>
+        <path d="M22 34 H132 Q148 34 148 50 V104 Q148 120 132 120 H36 Q20 120 20 104 V48 Q20 34 34 34 Z" fill="var(--plate-park)"/>
+        <path d="M300 0 C318 44 286 86 306 136 C324 184 288 232 318 300 H360 V0 Z" fill="var(--plate-water)"/>
+        <g fill="none" stroke-linecap="round">
+          <path d="M-10 214 L370 72" stroke="var(--plate-road-line)" stroke-width="12"/>
+          <path d="M-10 214 L370 72" stroke="var(--plate-road)" stroke-width="7"/>
+          <path d="M0 158 C90 148 170 178 360 146" stroke="var(--plate-road-line)" stroke-width="10"/>
+          <path d="M0 158 C90 148 170 178 360 146" stroke="var(--plate-road)" stroke-width="5.5"/>
+          <path d="M198 -10 C206 70 178 200 208 310" stroke="var(--plate-road-line)" stroke-width="10"/>
+          <path d="M198 -10 C206 70 178 200 208 310" stroke="var(--plate-road)" stroke-width="5.5"/>
+          <path d="M40 310 C70 250 130 230 232 244" stroke="var(--plate-road-line)" stroke-width="9"/>
+          <path d="M40 310 C70 250 130 230 232 244" stroke="var(--plate-road)" stroke-width="5"/>
+        </g>
+        <path d="M223 112 C214 132 190 138 172 158 C158 174 142 184 122 192" fill="none" stroke="var(--plate-route)" stroke-width="4" stroke-linecap="round" stroke-dasharray="12 7"/>
+      </symbol>
+
+      <symbol id="pin-a-art" viewBox="0 0 360 300">
+        <path d="M223 112 C216 106 203 94 203 80 A20 20 0 1 1 243 80 C243 94 230 106 223 112 Z" fill="var(--pin-a)"/>
+        <circle cx="223" cy="80" r="11" fill="var(--pin-cut)"/>
+        <path d="M223 87 C220 83 214 80 214 75 C214 71 217 69 220 71 C221 72 222 73 223 74 C224 73 225 72 226 71 C229 69 232 71 232 75 C232 80 226 83 223 87 Z" fill="var(--pin-mark-a)"/>
+      </symbol>
+
+      <symbol id="pin-b-art" viewBox="0 0 360 300">
+        <path d="M122 192 C115 182 102 170 102 156 A20 20 0 1 1 142 156 C142 170 129 182 122 192 Z" fill="var(--pin-b)"/>
+        <circle cx="122" cy="156" r="11" fill="var(--pin-cut)"/>
+        <g fill="var(--pin-mark-b)">
+          <circle cx="122" cy="152" r="4"/>
+          <path d="M114 165 C114 160 117 158 122 158 C127 158 130 160 130 165 Z"/>
+        </g>
+      </symbol>
+
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24">
+        <path d="M12 20.4 4.7 13.6 C1.7 10.8 2 5.9 5.4 4.6 C7.8 3.7 10.3 4.6 12 6.8 C13.7 4.6 16.2 3.7 18.6 4.6 C22 5.9 22.3 10.8 19.3 13.6 Z" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-user" viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M4.5 20c.8-3.7 3.8-5.6 7.5-5.6s6.7 1.9 7.5 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-history" viewBox="0 0 24 24">
+        <path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.5M4 4v4.5h4.5M12 8v4.5l3 1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24">
+        <path d="M4 7h9M17 7h3M4 17h3M11 17h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="15" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="9" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/>
+      </symbol>
+      <symbol id="i-fit" viewBox="0 0 24 24">
+        <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="nav">
+    <div class="container nav__inner">
+      <a class="nav__brand" href="#mulai" aria-label="Couple Locator, kembali ke awal">
+        <span class="mark" aria-hidden="true"><i></i><i></i></span>
+        <span>Couple Locator</span>
+      </a>
+      <nav class="nav__links" aria-label="Navigasi utama">
+        <a href="#cara-kerja">Cara kerja</a>
+        <a href="#unduh">Unduh</a>
+        <a href="#tanya">Tanya</a>
+        <a class="btn btn--outline" href="unduh/couple-locator-1.0.0-debug.apk" download>Unduh APK</a>
+      </nav>
+      <details class="nav__menu">
+        <summary>Menu</summary>
+        <nav class="nav__panel" aria-label="Navigasi seluler">
+          <a href="#cara-kerja">Cara kerja</a>
+          <a href="#unduh">Unduh</a>
+          <a href="#tanya">Tanya</a>
+          <a class="btn btn--outline" href="unduh/couple-locator-1.0.0-debug.apk" download>Unduh APK</a>
+        </nav>
+      </details>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="mulai" aria-labelledby="hero-title">
+      <div class="container hero__grid">
+        <div class="hero__copy">
+          <h1 id="hero-title">Satu peta untuk<br><span class="misreg" data-text="dua">dua</span> orang.</h1>
+          <p class="lead">Berbagi lokasi hanya selama kalian berdua menyalakannya.</p>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="unduh/couple-locator-1.0.0-debug.apk" download>
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>
+              Unduh APK
+            </a>
+            <a class="btn btn--secondary" href="#cara-kerja">Lihat cara kerjanya</a>
+          </div>
+          <p class="hero__meta">Android 7.0 ke atas. Berkas 169,8 MB.</p>
+        </div>
+
+        <figure class="hero__figure">
+          <div class="hero__stage">
+            <span class="disc grained" aria-hidden="true"></span>
+            <div class="hero-app grained" data-slot="hero-app" data-kind="product" data-alt="Layar utama Couple Locator dengan data contoh">
+              <div class="app__bar">
+                <span class="app__head">
+                  <svg class="app__heart" aria-hidden="true" focusable="false"><use href="#i-heart"/></svg>
+                  <span><strong>Berbagi Lokasi</strong><small>dengan Rani</small></span>
+                </span>
+                <span class="app__tools" aria-hidden="true">
+                  <svg aria-hidden="true" focusable="false"><use href="#i-history"/></svg>
+                  <svg aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg>
+                </span>
+              </div>
+
+              <div class="app__map">
+                <svg class="map" viewBox="0 0 360 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Peta contoh dengan rute dari posisi Anda ke posisi Rani">
+                  <use href="#map-art" width="360" height="300"/>
+                  <use href="#pin-a-art" width="360" height="300"/>
+                  <use href="#pin-b-art" width="360" height="300"/>
+                </svg>
+                <span class="map__fit" aria-hidden="true"><svg aria-hidden="true" focusable="false"><use href="#i-fit"/></svg></span>
+                <span class="osm">© OpenStreetMap</span>
+              </div>
+
+              <div class="app__panel">
+                <div class="app__who">
+                  <span class="app__avatar" aria-hidden="true">R</span>
+                  <span class="app__identity">
+                    <strong>Rani</strong>
+                    <span class="app__status"><i class="dot" aria-hidden="true"></i>Aktif</span>
+                  </span>
+                  <span class="app__dist">± 850 m</span>
+                </div>
+                <p class="app__updated">Sedang membagikan lokasi, 2 menit lalu</p>
+                <div class="app__share">
+                  <span class="app__share-label">Bagikan lokasi saya</span>
+                  <span class="switch" aria-hidden="true"><i></i></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <figcaption>Layar utama dengan data contoh.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="stages" id="cara-kerja" aria-labelledby="stages-title">
+      <div class="container">
+        <div class="stages__head">
+          <h2 id="stages-title">Dari kode ke peta bersama</h2>
+          <p class="lead">Tiga langkah, masing-masing disetujui berdua.</p>
+        </div>
+
+        <ol class="stages__list">
+          <li class="stage">
+            <div class="stage__copy">
+              <h3 class="stage__title">Buat kode undangan</h3>
+              <p>Kode 6 karakter berlaku 30 menit dan hanya untuk satu pasangan.</p>
+            </div>
+            <figure class="ticket" data-slot="ticket" data-kind="product" data-alt="Contoh kode undangan K7M2QX dengan masa berlaku 30 menit">
+              <div class="ticket__body">
+                <span class="ticket__label">Kode undangan</span>
+                <strong class="ticket__code">K7M2QX</strong>
+                <span class="ticket__note">Tunjukkan ke pasangan.</span>
+              </div>
+              <div class="ticket__stub grained">
+                <strong class="ticket__time">30 menit</strong>
+                <span>Sekali pakai</span>
+                <span>Untuk satu pasangan</span>
+              </div>
+            </figure>
+          </li>
+
+          <li class="stage">
+            <div class="stage__copy">
+              <h3 class="stage__title">Nyalakan sakelar yang sama</h3>
+              <p>Sakelar yang sama ada di kedua HP; layanan berjalan di latar belakang selama aktif.</p>
+            </div>
+            <div class="plates">
+              <figure class="plate plate--blue" data-slot="peta-biru" data-kind="product" data-alt="Peta contoh lapisan drum biru">
+                <div class="plate__canvas">
+                  <svg class="map" viewBox="0 0 360 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Peta contoh lapisan drum biru">
+                    <use href="#map-art" width="360" height="300"/>
+                    <use href="#pin-a-art" width="360" height="300"/>
+                    <use href="#pin-b-art" width="360" height="300"/>
+                  </svg>
+                </div>
+                <figcaption>Drum biru</figcaption>
+              </figure>
+              <figure class="plate plate--pink" data-slot="peta-pink" data-kind="product" data-alt="Peta contoh lapisan drum pink">
+                <div class="plate__canvas">
+                  <svg class="map" viewBox="0 0 360 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Peta contoh lapisan drum pink">
+                    <use href="#map-art" width="360" height="300"/>
+                    <use href="#pin-a-art" width="360" height="300"/>
+                    <use href="#pin-b-art" width="360" height="300"/>
+                  </svg>
+                </div>
+                <figcaption>Drum pink</figcaption>
+              </figure>
+              <figure class="plate plate--both" data-slot="peta-gabungan" data-kind="product" data-alt="Peta contoh dengan kedua drum tercetak">
+                <div class="plate__canvas">
+                  <svg class="map" viewBox="0 0 360 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Peta contoh dengan kedua drum tercetak">
+                    <use href="#map-art" width="360" height="300"/>
+                    <use href="#pin-a-art" width="360" height="300"/>
+                    <use href="#pin-b-art" width="360" height="300"/>
+                  </svg>
+                </div>
+                <figcaption>Dua drum</figcaption>
+              </figure>
+            </div>
+          </li>
+
+          <li class="stage">
+            <div class="stage__copy">
+              <h3 class="stage__title">Buka riwayat berdua</h3>
+              <p>Riwayat mencatat waktu dan tempat yang bisa dilihat kalian berdua.</p>
+            </div>
+            <figure class="history" data-slot="riwayat" data-kind="product" data-alt="Contoh riwayat lokasi Rani dan Saya hari ini">
+              <div class="history__map">
+                <svg class="map" viewBox="0 0 360 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Peta contoh rute riwayat hari ini">
+                  <use href="#map-art" width="360" height="300"/>
+                  <use href="#pin-a-art" width="360" height="300"/>
+                  <use href="#pin-b-art" width="360" height="300"/>
+                </svg>
+              </div>
+              <div class="history__side">
+                <div class="history__head">
+                  <span class="history__tabs" aria-hidden="true"><i class="is-on">Rani</i><i>Saya</i></span>
+                  <span class="history__day">Hari ini</span>
+                </div>
+                <ol class="history__list">
+                  <li><time>08.14</time><span>Jl. Melati</span></li>
+                  <li><time>08.31</time><span>Stasiun Kota</span></li>
+                  <li><time>08.52</time><span>Taman Menteng</span></li>
+                  <li><time>09.10</time><span>Kantor Pos</span></li>
+                </ol>
+              </div>
+            </figure>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="reliability" id="keandalan" aria-labelledby="reliability-title">
+      <div class="container">
+        <div class="reliability__head">
+          <h2 id="reliability-title">Tetap berbagi saat layar mati</h2>
+          <p class="lead">Empat perbaikan agar lokasi tidak berhenti diam-diam.</p>
+        </div>
+        <ul class="fixes">
+          <li class="fix">
+            <h3>Layar mati dan hemat baterai</h3>
+            <p>Izin tanpa optimasi baterai, plus pengingat saat layanan dimatikan.</p>
+          </li>
+          <li class="fix">
+            <h3>HP dinyalakan ulang</h3>
+            <p>Layanan menyala lagi setelah HP dinyalakan ulang.</p>
+          </li>
+          <li class="fix">
+            <h3>Pembersih cache</h3>
+            <p>Cache tidak menghapus pengaturan layanan. Konfigurasi tersimpan terpisah dan dipulihkan.</p>
+          </li>
+          <li class="fix">
+            <h3>GPS dimatikan</h3>
+            <p>Notifikasi Berbagi lokasi tertunda muncul, lalu aplikasi mencoba lagi saat GPS menyala.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="download grained" id="unduh" aria-labelledby="download-title">
+      <div class="container download__grid">
+        <div class="download__copy">
+          <h2 id="download-title">Unduh dan mulai berbagi</h2>
+          <a class="btn btn--primary download__btn" href="unduh/couple-locator-1.0.0-debug.apk" download>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>
+            Unduh APK
+          </a>
+          <ol class="steps">
+            <li>Ketuk Unduh APK.</li>
+            <li>Izinkan pemasangan dari sumber ini.</li>
+            <li>Masuk, lalu buat kode undangan.</li>
+          </ol>
+          <p class="download__note">Build debug ini belum membawa kredensial Firebase, jadi layar awal meminta konfigurasi Firebase.</p>
+        </div>
+
+        <aside class="apk" aria-label="Rincian berkas APK">
+          <p class="apk__file">couple-locator-1.0.0-debug.apk</p>
+          <dl class="apk__meta">
+            <div><dt>Versi</dt><dd>1.0.0+1, build debug</dd></div>
+            <div><dt>Ukuran</dt><dd>169,8 MB</dd></div>
+            <div><dt>Minimum</dt><dd>Android 7.0</dd></div>
+            <div><dt>Dibangun</dt><dd>26 Desember 2026, 18.16 WIB</dd></div>
+            <div><dt>SHA-256</dt><dd class="apk__hash">9eb969479ea43df803c035d452275ee61f68f3984a1785c0591beee3b8afb2db</dd></div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <section class="faq" id="tanya" aria-labelledby="faq-title">
+      <div class="container faq__grid">
+        <div class="faq__head">
+          <h2 id="faq-title">Tanya jawab sebelum berbagi</h2>
+        </div>
+        <div class="faq__list">
+          <details name="faq" open>
+            <summary>Bisakah dilihat tanpa izin?<span class="plus" aria-hidden="true"><svg aria-hidden="true" focusable="false"><use href="#i-plus"/></svg></span></summary>
+            <p>Tidak. Berbagi hanya berjalan selama sakelar di HP kalian menyala, dan notifikasi permanen menyebut ke siapa lokasi dibagikan.</p>
+          </details>
+          <details name="faq">
+            <summary>Apa yang terjadi saat dijeda?<span class="plus" aria-hidden="true"><svg aria-hidden="true" focusable="false"><use href="#i-plus"/></svg></span></summary>
+            <p>Pasangan melihat status sedang tidak membagikan lokasi. Aplikasi tidak menyalakan sakelar lagi sampai kalian menekannya sendiri.</p>
+          </details>
+          <details name="faq">
+            <summary>Kenapa disebut build debug?<span class="plus" aria-hidden="true"><svg aria-hidden="true" focusable="false"><use href="#i-plus"/></svg></span></summary>
+            <p>Berkas ini belum membawa kredensial Firebase, jadi layar awal meminta konfigurasi. Build rilis dibuat terpisah setelah flutterfire configure.</p>
+          </details>
+          <details name="faq">
+            <summary>Apakah perlu internet?<span class="plus" aria-hidden="true"><svg aria-hidden="true" focusable="false"><use href="#i-plus"/></svg></span></summary>
+            <p>Ya. Posisi dikirim ke Firestore saat ada koneksi, lalu dicoba lagi pada putaran berikutnya.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <div class="container colophon__grid">
+      <div class="colophon__brand">
+        <a class="colophon__logo" href="#mulai" aria-label="Couple Locator, kembali ke atas halaman">
+          <span class="mark" aria-hidden="true"><i></i><i></i></span>
+          <span>Couple Locator</span>
+        </a>
+        <p class="colophon__text">Aplikasi berbagi lokasi berdua. Dibangun dengan Flutter dan Firebase, dicetak dua drum tinta. Berkas build debug 1.0.0+1, 26 Desember 2026.</p>
+      </div>
+      <a class="colophon__top" href="#mulai">Kembali ke atas</a>
+    </div>
+  </footer>
+
+  <script>
+window.hallmarkSlots = (m) => { for (const [k, v] of Object.entries(m)) { const s = document.querySelector(`[data-slot="${k}"]`); if (!s) continue; const im = new Image(); im.src = typeof v === 'string' ? v : v.src; im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || ''; s.querySelectorAll(':scope > img').forEach((o) => o.remove()); s.prepend(im); } };
+document.querySelectorAll('[data-slot] img').forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener('error', () => i.remove(), { once: true }); });
+  </script>
+</body>
+</html>

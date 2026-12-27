@@ -1,0 +1,327 @@
+rules_version = '2';
+
+// ============================================================================
+// Couple Locator — Aturan keamanan Cloud Firestore
+//
+// Model data:
+//   users/{uid}                                   profil + status berbagi + kode undangan
+//   pairCodes/{code}                              kode undangan sekali pakai (berlaku 30 menit)
+//   couples/{coupleId}                            pasangan (members[2], names{uid:nama}, status)
+//   couples/{coupleId}/locations/{uid}            lokasi terbaru per anggota
+//   couples/{coupleId}/history/{uid}/points/{pid} titik riwayat perjalanan
+//
+// Prinsip:
+//   1. Profil hanya bisa dibaca/diubah pemiliknya. Dokumen pasangan hanya bisa
+//      dibuat lewat transaksi pairing yang memakai kode undangan segar milik
+//      pihak lain; akun pasangan hanya bisa dikaitkan lewat transaksi itu.
+//   2. Lokasi & riwayat hanya bisa ditulis pemiliknya, dan hanya bisa dibaca
+//      anggota pasangan yang statusnya masih aktif.
+//   3. Pasangan yang sudah diakhiri tidak bisa dihidupkan lagi; datanya tidak
+//      bisa dibaca lagi oleh mantan pasangan.
+//   4. Jika salah satu pihak menjeda (sharing=false), tidak ada aturan yang
+//      memaksa status itu kembali true — hanya klien pemilik yang memutuskan.
+// ============================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------
+    // Helper umum
+    // ------------------------------------------------------------------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function pairCodeData(code) {
+      return get(/databases/$(database)/documents/pairCodes/$(code)).data;
+    }
+
+    function userData(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function coupleData(coupleId) {
+      return get(/databases/$(database)/documents/couples/$(coupleId)).data;
+    }
+
+    // Kode undangan berlaku 30 menit sejak dibuat (selaras dengan UI).
+    function pairCodeIsFresh(createdAt) {
+      return createdAt is timestamp
+        && request.time <= createdAt + duration.value(30, 'm');
+    }
+
+    // Pasangan ada, masih aktif, dan pemanggil adalah salah satu anggotanya.
+    function isActiveCoupleMember(coupleId) {
+      return signedIn()
+        && coupleData(coupleId).status == 'active'
+        && request.auth.uid in coupleData(coupleId).members;
+    }
+
+    // ------------------------------------------------------------------
+    // users/{userId}
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+
+      // Perubahan oleh pemilik sendiri. Field identitas (name, email,
+      // createdAt) tidak boleh berubah; updatedAt wajib waktu server.
+      function selfUpdateAllowed() {
+        return isSelf(userId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['sharing', 'pairCode', 'consentAt', 'coupleId', 'updatedAt'])
+          && request.resource.data.name == resource.data.name
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.sharing is bool
+          // Tidak boleh berbagi tanpa terhubung dengan pasangan.
+          && (request.resource.data.coupleId != null || request.resource.data.sharing == false)
+          // consentAt: tetap, atau diperbarui dengan waktu server saat memberi
+          // persetujuan (membuat kode / bergabung).
+          && (
+            request.resource.data.consentAt == resource.data.consentAt
+            || request.resource.data.consentAt == request.time
+          )
+          // pairCode: tetap, dikosongkan, atau kode baru milik sendiri yang
+          // dokumen pairCodes/{code} dibuat dalam operasi yang sama.
+          && (
+            request.resource.data.pairCode == resource.data.pairCode
+            || request.resource.data.pairCode == null
+            || (
+              request.resource.data.pairCode is string
+              && request.resource.data.coupleId == null
+              && request.resource.data.consentAt != null
+              && getAfter(/databases/$(database)/documents/pairCodes/$(request.resource.data.pairCode)).data.uid == userId
+              && getAfter(/databases/$(database)/documents/users/$(userId)).data.pairCode == request.resource.data.pairCode
+            )
+          )
+          // coupleId: tetap, dilepas (keluar / dibersihkan setelah pasangan
+          // mengakhiri), atau bergabung ke pasangan baru yang dibuat sendiri
+          // dalam operasi yang sama.
+          && (
+            request.resource.data.coupleId == resource.data.coupleId
+            || request.resource.data.coupleId == null
+            || (
+              resource.data.coupleId == null
+              && request.resource.data.coupleId is string
+              && request.resource.data.pairCode == null
+              && request.resource.data.consentAt == request.time
+              && getAfter(/databases/$(database)/documents/couples/$(request.resource.data.coupleId)).data.createdBy == userId
+              && getAfter(/databases/$(database)/documents/couples/$(request.resource.data.coupleId)).data.status == 'active'
+              && getAfter(/databases/$(database)/documents/couples/$(request.resource.data.coupleId)).data.members.size() == 2
+              && userId in getAfter(/databases/$(database)/documents/couples/$(request.resource.data.coupleId)).data.members
+            )
+          );
+      }
+
+      // Akun pemilik kode undangan dikaitkan oleh pihak yang memasukkan kode.
+      // Hanya boleh terjadi dalam transaksi yang membuat pasangan baru
+      // (createdBy = pemanggil) memakai kode segar milik akun ini, dan
+      // pemanggil juga mengaitkan dirinya sendiri di transaksi yang sama.
+      function partnerAttachAllowed() {
+        let code = resource.data.pairCode;
+        let couplePost = getAfter(/databases/$(database)/documents/couples/$(request.resource.data.coupleId)).data;
+        return request.auth.uid != userId
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['coupleId', 'pairCode', 'updatedAt'])
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.pairCode == null
+          && request.resource.data.coupleId is string
+          && resource.data.coupleId == null
+          && resource.data.sharing == false
+          && resource.data.consentAt != null
+          && code is string
+          // Kode masih ada & segar (dievaluasi sebelum transaksi).
+          && exists(/databases/$(database)/documents/pairCodes/$(code))
+          && pairCodeData(code).uid == userId
+          && pairCodeIsFresh(pairCodeData(code).createdAt)
+          // Pasangan baru di transaksi yang sama harus sah dan memuat keduanya.
+          && couplePost.createdBy == request.auth.uid
+          && couplePost.status == 'active'
+          && couplePost.pairCode == code
+          && couplePost.members.size() == 2
+          && userId in couplePost.members
+          && request.auth.uid in couplePost.members
+          // Pemanggil juga mengaitkan dirinya ke pasangan yang sama.
+          && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.coupleId == request.resource.data.coupleId;
+      }
+
+      allow get: if isSelf(userId);
+      allow list: if false;
+
+      allow create: if isSelf(userId)
+        && request.resource.data.keys().hasAll(['name', 'email', 'coupleId', 'sharing', 'consentAt', 'pairCode', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'email', 'coupleId', 'sharing', 'consentAt', 'pairCode', 'createdAt', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.email.size() <= 120
+        && request.resource.data.coupleId == null
+        && request.resource.data.sharing == false
+        && request.resource.data.consentAt == null
+        && request.resource.data.pairCode == null
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if selfUpdateAllowed() || partnerAttachAllowed();
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // pairCodes/{code}
+    // ------------------------------------------------------------------
+    match /pairCodes/{code} {
+      // Kode hanya dibuat pemiliknya yang sudah menyetujui (consentAt terisi)
+      // dan belum terhubung dengan siapa pun; kode langsung tercatat di
+      // profil pemiliknya dalam operasi yang sama.
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll(['uid', 'name', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.consentAt != null
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.pairCode == code
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.coupleId == null;
+
+      // Pengguna yang sudah masuk boleh memeriksa kode (untuk menampilkan nama
+      // pemilik sebelum menyetujui). Tidak ada daftar kode yang bisa dibaca.
+      allow get: if signedIn();
+      allow list: if false;
+
+      // Tidak bisa diubah; boleh dihapus pemilik (batalkan / ganti kode) atau
+      // oleh pihak yang bergabung (kode sekali pakai, dihapus dalam transaksi).
+      allow update: if false;
+      allow delete: if signedIn();
+    }
+
+    // ------------------------------------------------------------------
+    // couples/{coupleId}
+    // ------------------------------------------------------------------
+    match /couples/{coupleId} {
+
+      function validNewCouple() {
+        let data = request.resource.data;
+        let code = data.pairCode;
+        let codeData = pairCodeData(code);
+        let partner = userData(codeData.uid);
+        return data.createdBy == request.auth.uid
+          && data.status == 'active'
+          && data.createdAt == request.time
+          && data.endedBy == null
+          && data.endedAt == null
+          && code is string
+          // Kode valid, segar, milik pihak lain, dan masih tercatat aktif di
+          // profil pemiliknya yang belum terhubung.
+          && exists(/databases/$(database)/documents/pairCodes/$(code))
+          && codeData.uid != request.auth.uid
+          && pairCodeIsFresh(codeData.createdAt)
+          && partner.pairCode == code
+          && partner.coupleId == null
+          && partner.consentAt != null
+          // Keanggotaan & nama harus lengkap untuk kedua pihak.
+          && data.members is list
+          && data.members.size() == 2
+          && data.members.hasAll([request.auth.uid, codeData.uid])
+          && data.names is map
+          && data.names.keys().size() == 2
+          && data.names[request.auth.uid] is string
+          && data.names[request.auth.uid].size() > 0
+          && data.names[request.auth.uid].size() <= 60
+          && data.names[codeData.uid] is string
+          && data.names[codeData.uid].size() > 0
+          && data.names[codeData.uid].size() <= 60
+          && data.names[codeData.uid] == partner.name
+          // Dokumen pasangan hanya boleh lahir bersama pengaitan KEDUA akun ke
+          // pasangan ini dalam transaksi yang sama (tidak ada pasangan "yatim").
+          && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.coupleId == coupleId
+          && getAfter(/databases/$(database)/documents/users/$(codeData.uid)).data.coupleId == coupleId;
+      }
+
+      // Anggota (termasuk setelah status 'ended') boleh membaca dokumen
+      // pasangan agar perangkat masing-masing tahu kapan harus berhenti.
+      allow get: if signedIn() && request.auth.uid in resource.data.members;
+      allow list: if false;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll(['members', 'names', 'status', 'createdBy', 'pairCode', 'createdAt', 'endedBy', 'endedAt'])
+        && request.resource.data.keys().hasOnly(['members', 'names', 'status', 'createdBy', 'pairCode', 'createdAt', 'endedBy', 'endedAt'])
+        && validNewCouple();
+
+      // Hanya transisi active -> ended oleh salah satu anggota. Tidak bisa
+      // dihidupkan lagi, dan field lain (members, names, dst.) tidak berubah.
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.members
+        && resource.data.status == 'active'
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'endedBy', 'endedAt'])
+        && request.resource.data.status == 'ended'
+        && request.resource.data.endedBy == request.auth.uid
+        && request.resource.data.endedAt == request.time;
+
+      allow delete: if false;
+
+      // ----------------------------------------------------------------
+      // Lokasi terbaru: couples/{coupleId}/locations/{memberUid}
+      // ----------------------------------------------------------------
+      match /locations/{memberUid} {
+        // Hanya anggota pasangan aktif yang bisa membaca (termasuk pasangan
+        // saat pemilik menjeda — nilainya 'sharing: false').
+        allow read: if isActiveCoupleMember(coupleId);
+
+        // Hanya pemilik lokasi yang bisa menulis, dan hanya selama pasangan
+        // masih aktif. Penulisan memakai SetOptions(merge: true) sehingga
+        // request.resource.data adalah dokumen hasil merge.
+        allow create, update: if isSelf(memberUid)
+          && isActiveCoupleMember(coupleId)
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'sharing', 'sharingChangedAt', 'lat', 'lng', 'accuracy', 'updatedAt'])
+          && request.resource.data.uid == memberUid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 60
+          && request.resource.data.sharing is bool
+          && (!('lat' in request.resource.data) || (request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90))
+          && (!('lng' in request.resource.data) || (request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180))
+          && (!('accuracy' in request.resource.data) || request.resource.data.accuracy == null || (request.resource.data.accuracy is number && request.resource.data.accuracy >= 0))
+          && (!('sharingChangedAt' in request.resource.data) || request.resource.data.sharingChangedAt is timestamp)
+          && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
+
+        allow delete: if false;
+      }
+
+      // ----------------------------------------------------------------
+      // Riwayat perjalanan: couples/{coupleId}/history/{memberUid}/points/{pointId}
+      // ----------------------------------------------------------------
+      match /history/{memberUid}/points/{pointId} {
+        allow read: if isActiveCoupleMember(coupleId);
+
+        allow create: if isSelf(memberUid)
+          && isActiveCoupleMember(coupleId)
+          && request.resource.data.keys().hasAll(['uid', 'lat', 'lng', 'accuracy', 'ts'])
+          && request.resource.data.keys().hasOnly(['uid', 'lat', 'lng', 'accuracy', 'ts'])
+          && request.resource.data.uid == memberUid
+          && request.resource.data.lat is number
+          && request.resource.data.lat >= -90
+          && request.resource.data.lat <= 90
+          && request.resource.data.lng is number
+          && request.resource.data.lng >= -180
+          && request.resource.data.lng <= 180
+          && (request.resource.data.accuracy == null || (request.resource.data.accuracy is number && request.resource.data.accuracy >= 0))
+          && request.resource.data.ts == request.time;
+
+        // Riwayat tidak bisa diubah atau dihapus dari klien.
+        allow update, delete: if false;
+      }
+    }
+
+    // Semua path lain ditolak secara implisit.
+  }
+}
