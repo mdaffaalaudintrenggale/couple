@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "website",
+  "redirects": [
+    {
+      "source": "/unduh/couple-locator-1.0.0-debug.apk",
+      "destination": "https://github.com/mdaffaalaudintrenggale/couple/releases/download/apk-debug-1.0.0/couple-locator-1.0.0-debug.apk",
+      "permanent": false
+    }
+  ]
+}

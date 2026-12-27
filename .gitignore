@@ -47,5 +47,5 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# APK hasil build melebihi batas 100 MB GitHub; tetap di disk untuk Firebase Hosting / GitHub Releases
+# APK hasil build melebihi batas 100 MB GitHub dan Vercel; di Vercel diarahkan ke aset GitHub Release lewat vercel.json
 website/unduh/*.apk

@@ -95,7 +95,7 @@ Semua perbaikan di bawah ini tetap konsensual: layanan hanya hidup selama sakela
 
 ## Build rilis untuk diunduh
 
-APK di situs unduhan (`website/unduh/couple-locator-1.0.0-debug.apk`) adalah **build debug tanpa kredensial Firebase**. Layar awalnya meminta konfigurasi Firebase, jadi anggap ini pratinjau, bukan rilis untuk pengguna umum. Setelah proyek Firebase siap:
+APK di situs unduhan (`couple-locator-1.0.0-debug.apk`) adalah **build debug tanpa kredensial Firebase**. Layar awalnya meminta konfigurasi Firebase, jadi anggap ini pratinjau, bukan rilis untuk pengguna umum. Salinan lokalnya ada di `website/unduh/` (diabaikan Git karena melebihi batas 100 MB), dan di Vercel tombol unduh diarahkan ke aset GitHub Release `apk-debug-1.0.0` lewat `vercel.json`. Setelah proyek Firebase siap:
 
 1. Jalankan `flutterfire configure` (lihat [Setup Firebase](#setup-firebase-wajib-sebelum-menjalankan)).
 2. Deploy aturan: `firebase deploy --only firestore:rules,firestore:indexes`.
@@ -112,10 +112,11 @@ APK di situs unduhan (`website/unduh/couple-locator-1.0.0-debug.apk`) adalah **b
    (Get-Item build\app\outputs\flutter-apk\app-release.apk).Length
    Get-FileHash build\app\outputs\flutter-apk\app-release.apk -Algorithm SHA256
    ```
-5. Ganti berkas di `website/unduh/` dan perbarui `website/index.html`:
-   - tautan unduhan di navigasi, hero, dan tombol bagian Unduh, plus nama berkas di kartu rincian;
-   - kartu rincian APK: Versi, Ukuran, Minimum, Dibangun, SHA-256;
-   - teks pengungkapan build (catatan di bagian Unduh, FAQ "Kenapa disebut build debug?", footer, dan `.hero__meta`).
+5. Terbitkan APK dan perbarui `website/index.html`:
+   - salin APK ke `website/unduh/` (untuk hosting lokal/Firebase Hosting) dan unggah sebagai aset GitHub Release baru (untuk Vercel, karena batas berkas statis Vercel 100 MB di paket Hobby);
+   - arahkan satu tautan unduhan di `vercel.json` ke aset rilis tersebut, misalnya `https://github.com/mdaffaalaudintrenggale/couple/releases/download/<tag>/<nama-berkas>.apk`;
+   - perbarui nama berkas di kartu rincian (`.apk__file`), tautan relatif `unduh/...` di navigasi, hero, dan bagian Unduh, serta kartu rincian APK: Versi, Ukuran, Minimum, Dibangun, SHA-256;
+   - perbarui teks pengungkapan build (catatan di bagian Unduh, FAQ "Kenapa disebut build debug?", footer, dan `.hero__meta`).
 
 ## Izin perangkat
 
@@ -218,8 +219,8 @@ Halaman satu layar (`website/index.html`) untuk mengunduh APK, dibangun dengan H
 - `index.html` — seluruh halaman dan metadata APK.
 - `tokens.css`, `base.css`, `styles.css` — token warna/ukuran, aturan dasar, dan tata letak; garis stamp tema Hallmark ada di baris pertama `styles.css`.
 - `assets/icon.svg` — favicon dua drum.
-- `unduh/` — berkas APK yang ditautkan.
-- `.hallmark/` — tangkapan layar hasil render dan log build (tidak perlu diunggah; diabaikan oleh Firebase Hosting).
+- `unduh/` — salinan lokal APK (diabaikan Git; tidak ikut ke Vercel).
+- `.hallmark/` — tangkapan layar hasil render dan log build (diabaikan Git dan hosting).
 
 Menjalankan lokal:
 
@@ -229,7 +230,24 @@ python -m http.server 8000
 # buka http://localhost:8000
 ```
 
-Deploy ke Firebase Hosting (blok `hosting` di `firebase.json` sudah menunjuk ke folder `website`, mengabaikan berkas tersembunyi, dan memberi header cache satu jam untuk `/unduh/**`):
+### Vercel
+
+Repo terhubung ke Vercel dan `vercel.json` di akar repo mengatur hosting tanpa perlu mengubah Root Directory di dashboard:
+
+- `outputDirectory` menunjuk ke `website`, sehingga `/` langsung membuka halaman unduhan (bukan 404) dan CSS, ikon, serta font termuat dari akar domain.
+- `redirects` mengarahkan `/unduh/couple-locator-1.0.0-debug.apk` ke aset GitHub Release `apk-debug-1.0.0`. Berkas APK tidak ikut Git dan melebihi batas 100 MB berkas statis Vercel Hobby, jadi aset rilis inilah yang diunduh pengunjung.
+
+Setiap push ke `main` memicu deploy ulang otomatis. Jika deploy dilakukan manual:
+
+```bash
+npx vercel --prod
+```
+
+Untuk memperbarui APK di Vercel: buat GitHub Release dengan tag baru (atau ganti aset pada tag `apk-debug-1.0.0`), lalu perbarui URL di `redirects` pada `vercel.json`, `website/index.html`, dan README ini.
+
+### Firebase Hosting
+
+Blok `hosting` di `firebase.json` menunjuk ke folder `website`, mengabaikan berkas tersembunyi, dan memberi header cache satu jam untuk `/unduh/**`. Karena `website/unduh/` berisi APK, hosting ini menyajikan unduhan langsung dari domain sendiri (redirect Vercel tidak berlaku di sini):
 
 ```bash
 firebase use <project-id-kamu>
@@ -268,7 +286,8 @@ lib/
   widgets/app_widgets.dart           Komponen bersama
 android/app/src/main/AndroidManifest.xml  Izin + service foreground bertipe location (stopWithTask=false)
 ios/Runner/Info.plist                     Deskripsi izin lokasi + UIBackgroundModes
-firestore.rules / firebase.json / firestore.indexes.json  Aturan & konfigurasi Firestore + Hosting (website/)
+firestore.rules / firebase.json / firestore.indexes.json  Aturan & konfigurasi Firestore + Firebase Hosting (website/)
+vercel.json                          Output directory website + redirect unduhan ke GitHub Release
 test/                                Unit test Dart (utilitas & model)
 rules-test/                          Uji aturan Firestore terhadap emulator (Node)
 website/                             Situs unduhan statis (index.html, tokens.css, base.css, styles.css, assets/, unduh/)
