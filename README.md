@@ -15,7 +15,7 @@ Aplikasi ini sengaja **tidak** memiliki fitur stalkerware: tidak ada pelacakan t
 
 ## Fitur
 
-- Daftar / masuk dengan email & password (Firebase Auth).
+- **Tanpa daftar, tanpa layar konfigurasi.** Saat pertama dibuka, aplikasi membuat sesi perangkat otomatis (akun Firebase email/password acak yang disimpan lokal) lalu langsung membuka menu **Hubungkan Pasangan**; bila sudah punya pasangan, langsung ke peta. Tidak ada tombol keluar akun.
 - Pairing lewat kode 6 karakter atau QR (dipindai dengan kamera bawaan HP), dengan layar persetujuan di kedua HP.
 - Kode undangan berlaku **30 menit** sejak dibuat, atau sampai dipakai atau dibatalkan.
 - Peta lokasi real-time (OpenStreetMap via `flutter_map`) untuk kedua anggota.
@@ -23,47 +23,41 @@ Aplikasi ini sengaja **tidak** memiliki fitur stalkerware: tidak ada pelacakan t
   - **Android:** foreground service (`flutter_foreground_task`) dengan notifikasi permanen, pembaruan tiap 30 detik, tetap berjalan saat aplikasi di-swipe dari daftar terbaru, lanjut otomatis setelah reboot / pembaruan aplikasi hanya jika sebelumnya aktif, dan dipulihkan saat aplikasi dibuka kembali bila layanan sempat dimatikan sistem.
   - **iOS:** `Geolocator.getPositionStream` dengan `allowBackgroundLocationUpdates`, indikator lokasi sistem, dan heartbeat 60 detik saat diam.
 - Riwayat perjalanan dua arah: peta rute + daftar titik hingga 200 titik terbaru per orang.
-- Pengaturan: status izin & layanan perangkat, tombol ke Pengaturan sistem, penjelasan prinsip, keluar akun, dan akhir pasangan.
+- Pengaturan: profil perangkat, status izin & layanan perangkat, tombol ke Pengaturan sistem, penjelasan prinsip, dan akhir pasangan.
 
 ## Prasyarat
 
 - Flutter SDK **3.50+** (proyek ini dikembangkan dengan Flutter 3.50.3 / Dart 3.14).
-- Node.js + Firebase CLI (`npm install -g firebase-tools`) dan FlutterFire CLI (`dart pub global activate flutterfire_cli`).
-- Proyek Firebase (paket gratis Spark sudah cukup) dengan **Authentication → Email/Password** dan **Cloud Firestore** diaktifkan.
+- Node.js + Firebase CLI (`npm install -g firebase-tools`) hanya untuk mengelola Firebase.
 - Untuk Android: Android SDK platform 36, Java 17+.
 - Untuk iOS: macOS + Xcode (tidak bisa build iOS di Windows).
 
-## Setup Firebase (wajib sebelum menjalankan)
+## Konfigurasi Firebase (sudah tertanam)
 
-Repositori ini **tidak** menyertakan kredensial proyek Firebase. Tanpa langkah ini aplikasi akan menampilkan layar instruksi "Konfigurasi Firebase belum lengkap".
+APK yang diunduh dari situs sudah membawa konfigurasi proyek Firebase **`couple-519016`** (nama tampilan "Couple", region Firestore Jakarta `asia-southeast2`). Pengguna akhir tidak perlu mengisi konfigurasi apa pun.
 
-1. Buat proyek di [Firebase Console](https://console.firebase.google.com/), lalu aktifkan:
-   - **Build → Authentication → Sign-in method → Email/Password**.
-   - **Build → Firestore Database** (mode produksi).
-2. Di folder proyek ini, jalankan:
+Yang sudah disiapkan di proyek tersebut:
 
-   ```bash
-   flutterfire configure
-   ```
+- Aplikasi Android `id.couplelocator.couple_locator` dan iOS `id.couplelocator.coupleLocator` terdaftar di Firebase.
+- **Authentication → Sign-in method → Email/Password** aktif; **Cloud Firestore** mode produksi aktif.
+- Aturan keamanan dan indeks (`firebase deploy --only firestore:rules,firestore:indexes`) sudah di-deploy.
+- `lib/firebase_options.dart` berisi opsi Android/iOS hasil `firebase apps:sdkconfig`. `StartupGate` dan task latar belakang memanggil `Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform)`, jadi tidak memerlukan `google-services.json` atau `GoogleService-Info.plist` native.
 
-   Pilih proyek Firebase kamu, centang Android (dan iOS bila ada). Perintah ini menghasilkan `lib/firebase_options.dart`, `android/app/google-services.json`, dan `ios/Runner/GoogleService-Info.plist`, serta menambahkan plugin Google Services ke build Android/iOS. Aplikasi memanggil `Firebase.initializeApp()` tanpa argumen sehingga membaca berkas-berkas tersebut.
-3. Masuk ke Firebase CLI dan deploy aturan keamanan serta indeks:
+Untuk memakai proyek Firebase lain (mis. milikmu sendiri): buat proyek, daftarkan aplikasi Android/iOS, aktifkan Email/Password + Firestore, salin nilai `firebase apps:sdkconfig` ke `lib/firebase_options.dart`, ubah `default` di `.firebaserc`, lalu deploy aturan:
 
-   ```bash
-   firebase login
-   firebase use <project-id-kamu>
-   firebase deploy --only firestore:rules,firestore:indexes
-   ```
+```bash
+firebase login
+firebase deploy --only firestore:rules,firestore:indexes
+```
 
-   Aturan ada di `firestore.rules`, konfigurasi di `firebase.json`, indeks di `firestore.indexes.json` (saat ini kosong karena semua query hanya butuh indeks otomatis).
-4. Jalankan aplikasi:
+Menjalankan aplikasi dari source:
 
-   ```bash
-   flutter pub get
-   flutter run
-   ```
+```bash
+flutter pub get
+flutter run
+```
 
-> Jika `flutterfire configure` menambahkan `google-services.json`, pastikan `minSdk` tetap 24 (default Flutter) — semua plugin yang dipakai mendukungnya.
+> `minSdk` tetap 24 (default Flutter) — semua plugin yang dipakai mendukungnya.
 
 ## Keandalan berbagi lokasi (layar mati, cache dibersihkan, reboot)
 
@@ -74,7 +68,7 @@ Semua perbaikan di bawah ini tetap konsensual: layanan hanya hidup selama sakela
 - **Tidak ikut berhenti saat aplikasi di-swipe.** `stopWithTask: false` di `lib/main.dart` dan `android:stopWithTask="false"` pada `<service>` di `AndroidManifest.xml` membuat layanan tetap jalan saat aplikasi digeser dari daftar aplikasi terbaru.
 - **Dipulihkan sistem bila proses dimatikan.** `allowAutoRestart: true` membuat `flutter_foreground_task` menjadwalkan ulang layanan bila proses dimatikan sistem atau vendor. `autoRunOnBoot` dan `autoRunOnMyPackageReplaced` hanya melanjutkan layanan yang sebelumnya memang berjalan (`stopService()` saat jeda menandai layanan berhenti dengan benar).
 - **Konfigurasi tahan hapus cache.** Data task (`cl_uid`, `cl_couple_id`, `cl_name`, `cl_partner_name`) disimpan lewat `SharedPreferences` plugin dan tidak tersentuh tombol "Hapus cache". Bila konfigurasi benar-benar hilang (mis. "Hapus data"), task mendeteksinya pada tick berikutnya lalu menghentikan dirinya sendiri dan membersihkan sisa data (`_shutdown`).
-- **Tidak yatim setelah keluar akun atau pasangan berakhir.** Task menghitung kegagalan sesi (`_authMisses`); setelah dua tick tanpa sesi yang cocok, notifikasi berubah menjadi "Sesi berakhir" lalu layanan berhenti. Galat Firestore `permission-denied` / `unauthenticated` / `unauthorized` juga menghentikan layanan.
+- **Tidak yatim setelah sesi berakhir atau pasangan berakhir.** Task menghitung kegagalan sesi (`_authMisses`); setelah dua tick tanpa sesi yang cocok, notifikasi berubah menjadi "Sesi berakhir — buka aplikasi untuk menyambung ulang" lalu layanan berhenti. Galat Firestore `permission-denied` / `unauthenticated` / `unauthorized` juga menghentikan layanan.
 - **GPS mati atau izin dicabut sementara.** Layanan tetap hidup dan mencoba lagi tiap 30 detik; judul notifikasi permanen berubah menjadi "Berbagi lokasi tertunda" dengan alasannya. Tidak ada alarm yang dikirim ke pasangan. Bila posisi gagal diambil, task memakai posisi terakhir yang umurnya kurang dari 5 menit.
 - **Pemulihan saat aplikasi dibuka kembali.** `MainScreen` memanggil `LocationSharingController.healOnResume()` setiap kali aplikasi kembali ke depan. Bila layanan mati karena pembersih cache atau optimasi vendor, `_userWantsSharing` masih `true`, dan semua izin lengkap (GPS, lokasi "Sepanjang waktu", notifikasi), layanan dinyalakan lagi tanpa dialog. Bila izin sudah dicabut, status berbagi ditandai berhenti agar yang dilihat pasangan akurat. Bila pengguna sendiri yang menjeda, `_userWantsSharing` bernilai `false` dan layanan tidak pernah dinyalakan ulang.
 - **Optimasi baterai.** Setelah berbagi dimulai, aplikasi meminta pengecualian optimasi baterai. Selama berbagi aktif dan pengecualian belum diberikan, layar utama menampilkan kotak info dengan tombol "Izinkan". Status pengecualian diperiksa ulang setiap aplikasi kembali ke depan.
@@ -87,7 +81,7 @@ Semua perbaikan di bawah ini tetap konsensual: layanan hanya hidup selama sakela
 | Aplikasi di-swipe dari daftar terbaru | Tetap jalan (`stopWithTask: false`) |
 | Hapus cache di Pengaturan | Konfigurasi task tidak hilang; layanan tetap jalan atau dipulihkan saat aplikasi dibuka |
 | HP dinyalakan ulang | Layanan mulai lagi hanya bila sebelumnya aktif |
-| Hapus data aplikasi / pasang ulang | Konfigurasi dan sesi login hilang; layanan berhenti sendiri, pengguna masuk lagi |
+| Hapus data aplikasi / pasang ulang | Konfigurasi, sesi perangkat, dan pasangan hilang; layanan berhenti sendiri; pengguna mendapat sesi baru lalu menyambungkan ulang pasangan dengan kode baru |
 | "Force stop" dari Pengaturan Android | Sistem memblokir layanan sampai pengguna membuka aplikasi lagi; berbagi dipulihkan saat dibuka bila sebelumnya aktif |
 | Pembatasan vendor (MIUI, ColorOS, Funtouch, One UI, EMUI) | Perlu izin autostart / tanpa batas baterai untuk merek tersebut |
 
@@ -95,28 +89,31 @@ Semua perbaikan di bawah ini tetap konsensual: layanan hanya hidup selama sakela
 
 ## Build rilis untuk diunduh
 
-APK di situs unduhan (`couple-locator-1.0.0-debug.apk`) adalah **build debug tanpa kredensial Firebase**. Layar awalnya meminta konfigurasi Firebase, jadi anggap ini pratinjau, bukan rilis untuk pengguna umum. Salinan lokalnya ada di `website/unduh/` (diabaikan Git karena melebihi batas 100 MB), dan di Vercel tombol unduh diarahkan ke aset GitHub Release `apk-debug-1.0.0` lewat `vercel.json`. Setelah proyek Firebase siap:
+APK di situs unduhan adalah **`couple-locator-1.1.0.apk`** (versi 1.1.0+2, build `release`, 57.864.778 byte = 55,2 MB). Berkas ini **sudah membawa konfigurasi Firebase proyek `couple-519016`**, jadi langsung berjalan saat dibuka: tanpa daftar akun, tanpa layar konfigurasi, dan langsung masuk ke menu Hubungkan Pasangan.
 
-1. Jalankan `flutterfire configure` (lihat [Setup Firebase](#setup-firebase-wajib-sebelum-menjalankan)).
-2. Deploy aturan: `firebase deploy --only firestore:rules,firestore:indexes`.
-3. Build rilis:
+Salinan lokalnya ada di `website/unduh/` (diabaikan Git). Di Vercel tombol unduh diarahkan ke aset GitHub Release `v1.1.0` lewat `vercel.json`.
+
+Langkah build dan terbit:
+
+1. Pastikan proyek Firebase siap: Email/Password aktif, Firestore aktif, dan aturan sudah di-deploy (`firebase deploy --only firestore:rules,firestore:indexes`).
+2. Build rilis:
 
    ```bash
    flutter build apk --release
    ```
 
-   Hasil: `build/app/outputs/flutter-apk/app-release.apk`. Untuk publikasi, ganti debug keystore di `android/app/build.gradle.kts` dengan keystore produksi (lihat Batasan).
-4. Hitung ukuran dan SHA-256:
+   Hasil: `build/app/outputs/flutter-apk/app-release.apk`. Build `release` saat ini ditandatangani debug keystore dari template Flutter (lihat Batasan).
+3. Hitung ukuran dan SHA-256:
 
    ```powershell
    (Get-Item build\app\outputs\flutter-apk\app-release.apk).Length
    Get-FileHash build\app\outputs\flutter-apk\app-release.apk -Algorithm SHA256
    ```
-5. Terbitkan APK dan perbarui `website/index.html`:
-   - salin APK ke `website/unduh/` (untuk hosting lokal/Firebase Hosting) dan unggah sebagai aset GitHub Release baru (untuk Vercel, karena batas berkas statis Vercel 100 MB di paket Hobby);
-   - arahkan satu tautan unduhan di `vercel.json` ke aset rilis tersebut, misalnya `https://github.com/mdaffaalaudintrenggale/couple/releases/download/<tag>/<nama-berkas>.apk`;
-   - perbarui nama berkas di kartu rincian (`.apk__file`), tautan relatif `unduh/...` di navigasi, hero, dan bagian Unduh, serta kartu rincian APK: Versi, Ukuran, Minimum, Dibangun, SHA-256;
-   - perbarui teks pengungkapan build (catatan di bagian Unduh, FAQ "Kenapa disebut build debug?", footer, dan `.hero__meta`).
+4. Terbitkan APK dan perbarui `website/index.html`:
+   - salin APK ke `website/unduh/` (untuk hosting lokal/Firebase Hosting) dan unggah sebagai aset GitHub Release baru (untuk Vercel);
+   - arahkan sumber dan tujuan `redirects` di `vercel.json` ke nama berkas dan aset rilis baru, misalnya `https://github.com/mdaffaalaudintrenggale/couple/releases/download/<tag>/<nama-berkas>.apk`;
+   - perbarui nama berkas di kartu rincian (`.apk__file`), keempat tautan relatif `unduh/...` (navigasi, hero, tombol bagian Unduh), serta kartu rincian APK: Versi, Ukuran, Minimum, Dibangun, SHA-256;
+   - perbarui `website/index.html` bagian `.hero__meta` dan footer.
 
 ## Izin perangkat
 
@@ -138,13 +135,13 @@ Detail perilaku:
 
 ## Cara pakai
 
-1. **Daftar** di kedua HP (nama, email, password minimal 6 karakter), atau **Masuk** bila sudah punya akun.
+1. **Buka aplikasi** di kedua HP. Tidak ada daftar atau masuk: aplikasi membuat sesi perangkat otomatis (nama tampilan seperti "Pengguna V4HR") dan langsung membuka layar **Hubungkan Pasangan**.
 2. **Pairing** — salah satu pihak membuka tab **Kode Saya**, mencentang persetujuan, lalu menekan **Buat kode undangan**. Kode 6 karakter dan QR muncul.
 3. Pihak lain membuka tab **Masukkan Kode**, mengetik kode (atau memindai QR dengan kamera HP), menekan **Periksa kode**, memastikan nama pemilik kode benar, mencentang persetujuan, lalu menekan **Hubungkan dengan <nama>**.
 4. Keduanya langsung masuk ke peta. Nyalakan sakelar **Berbagi lokasi** dan ikuti dialog persetujuan serta permintaan izin. Setelah aktif, pasanganmu melihat posisimu dan riwayat perjalananmu.
 5. **Jeda:** matikan sakelar. Pasangan melihat "sedang tidak membagikan lokasi". Berbagi tetap berhenti sampai kamu menyalakannya lagi.
 6. **Riwayat:** ikon riwayat di layar utama → dua tab (nama pasangan dan "Saya").
-7. **Akhiri pasangan / keluar akun:** layar Pengaturan (ikon gerigi di layar utama).
+7. **Akhiri pasangan:** layar Pengaturan (ikon gerigi di layar utama). Tidak ada tombol keluar akun karena identitas memang melekat pada perangkat.
 
 ## Model data Firestore
 
@@ -188,28 +185,32 @@ Aturan diuji terhadap Firestore Emulator memakai `@firebase/rules-unit-testing`.
 - `flutter analyze` → **No issues found!**
 - `flutter test` → **21 test lulus** (`test/utils_test.dart`, `test/models_test.dart`).
 - Uji aturan Firestore di emulator (`rules-test/`) → **41 skenario lulus, 0 gagal**.
-- `flutter build apk --debug` → **berhasil** (26 Des 2026 18.16 WIB, `build/app/outputs/flutter-apk/app-debug.apk`, 178.045.869 byte = 169,8 MB, SHA-256 `9eb969479ea43df803c035d452275ee61f68f3984a1785c0591beee3b8afb2db`). Salinannya ada di `website/unduh/couple-locator-1.0.0-debug.apk`. Manifest hasil merge sudah memuat seluruh izin, `ForegroundService` bertipe `location` dengan `stopWithTask="false"`, serta `RebootReceiver` dan `RestartReceiver` dari plugin.
+- `flutter build apk --release` → **berhasil** (28 Des 2026 07.58 WIB, `build/app/outputs/flutter-apk/app-release.apk`, 57.864.778 byte = 55,2 MB, SHA-256 `07234e97ba0b223a5baf7edeebf6129a1a8efda09855108789314667a9fbf2b8`). Salinannya ada di `website/unduh/couple-locator-1.1.0.apk` dan diunggah sebagai aset GitHub Release `v1.1.0`.
+- **Uji APK di emulator Android** (`mc`, 1080x2400): APK dipasang, dibuka, dan **langsung menampilkan layar "Hubungkan Pasangan"** tanpa layar login atau konfigurasi. Aplikasi otomatis membuat akun perangkat di Firebase Auth (proyek `couple-519016`) dan dokumen `users/{uid}` di Firestore. Mencentang persetujuan lalu menekan **Buat kode undangan** menghasilkan kode 6 karakter (QR tampil), dokumen `pairCodes/{code}` tertulis, dan **Batalkan** menghapus kode tersebut. Akun serta dokumen uji sudah dibersihkan setelah pengujian.
+- **Uji REST Firebase:** `accounts:signUp` Email/Password dengan API key Android berhasil (token diterbitkan), lalu akun uji dihapus.
 - Situs unduhan: `sloplint` (mode editorial, termasuk render Chromium) → **0 FAIL, 0 REFLEX, 0 WARN**; tangkapan layar 1280x800, 1440x900, 1920x1080, halaman penuh 1440, dan 375 px tersimpan di `website/.hallmark/shots/`.
 
 > Unit/widget test tidak memanggil plugin platform (Firebase, GPS, layanan latar belakang) sehingga bisa dijalankan di Windows tanpa emulator perangkat.
 
 ### Yang belum diverifikasi di sini
 
-- **Build dengan konfigurasi Firebase milikmu.** Build di atas dilakukan tanpa `google-services.json` / `GoogleService-Info.plist` (berkas itu baru dibuat oleh `flutterfire configure`). APK hasil build tersebut, bila dipasang apa adanya, akan menampilkan layar "Konfigurasi Firebase belum lengkap" — itu perilaku yang diharapkan.
-- **Uji di perangkat/emulator Android & iOS**: dialog izin, notifikasi permanen, lanjut setelah reboot, jeda/aktif kembali, isolasi latar belakang OEM, serta seluruh alur iOS (butuh macOS + Xcode).
-- **Uji ujung-ke-ujung dengan proyek Firebase sungguhan** (autentikasi email, verifikasi email bila diaktifkan, kuota, aturan yang sudah di-deploy).
+- **Pairing lintas dua perangkat nyata** (dua HP berbeda akun/perangkat): baru diuji dengan satu emulator sampai pembuatan kode; alur join dari perangkat kedua dan tampilan peta dua pengguna belum diuji langsung di perangkat.
+- **Siklus hidup layanan latar belakang di HP fisik**: dialog izin lokasi "Sepanjang waktu", notifikasi permanen, lanjut setelah reboot, jeda/aktif kembali, optimasi baterai vendor, serta isolasi latar belakang OEM.
+- **Seluruh alur iOS** (butuh macOS + Xcode). Konfigurasi iOS sudah ditanam di `lib/firebase_options.dart`, tetapi belum di-build atau diuji di perangkat Apple.
 
 ## Batasan yang perlu diketahui
 
 - **iOS:** aplikasi yang ditutup paksa (swipe di app switcher) menghentikan pembaruan lokasi sampai dibuka lagi. iOS juga dapat menunda pembaruan lokasi di latar belakang sesuai kebijakan penghemat daya; heartbeat 60 detik membantu menjaga `updatedAt` selama proses hidup. Build & uji iOS memerlukan macOS + Xcode.
 - **Android:** beberapa produsen (Xiaomi/MIUI, Oppo/ColorOS, Vivo, Samsung, Huawei, dsb.) menghentikan layanan latar belakang secara agresif. Pengecualian optimasi baterai + izin autostart (bila ada di merek tersebut) sangat disarankan. Saat HP reboot, layanan dijalankan ulang oleh plugin hanya jika sebelumnya aktif (dihentikan lewat `stopService()` saat dijeda, sehingga tidak dijalankan ulang).
-- **Sesi login di latar belakang (Android):** task latar belakang memulihkan sesi Firebase Auth dari penyimpanan native. Bila sesi benar-benar berakhir, notifikasi permanen berubah menjadi "Sesi berakhir — buka aplikasi untuk masuk kembali" dan pembaruan lokasi berhenti sampai pengguna masuk lagi.
+- **Sesi perangkat otomatis:** identitas dibuat sekali per pemasangan dan disimpan lokal (email/password acak di Firebase Auth). Tidak ada tombol keluar/masuk. Bila data aplikasi dihapus, uninstal-lalu-pasang, atau ganti HP, perangkat mendapat identitas baru sehingga pasangan harus menyambung ulang dengan kode baru. Email/password acak itu tidak pernah ditampilkan dan tidak bisa dipulihkan.
+- **Sesi di latar belakang (Android):** task latar belakang memulihkan sesi Firebase Auth dari penyimpanan native. Bila sesi benar-benar berakhir (mis. akun dihapus), notifikasi permanen berubah menjadi "Sesi berakhir — buka aplikasi untuk menyambung ulang" dan pembaruan lokasi berhenti.
 - **GPS mati / izin dicabut saat berjalan:** notifikasi permanen memberi tahu statusnya ("GPS/lokasi HP mati…" / "Izin lokasi dicabut…"); tidak ada alarm yang dikirim ke pasangan.
 - **Riwayat tanpa TTL:** titik riwayat tersimpan terus selama pasangan aktif. Kamu bisa menambahkan kebijakan TTL Firestore pada field `ts` (collection group `points`) atau tugas pembersihan berkala bila perlu.
 - **Tile peta OpenStreetMap:** memakai server tile publik OSM (`tile.openstreetmap.org`) dengan atribusi "© OpenStreetMap contributors" di peta. Untuk penggunaan produksi berskala besar, patuhi [kebijakan penggunaan tile OSM](https://operations.osmfoundation.org/policies/tiles/) atau gunakan penyedia tile berbayar/self-hosted.
-- **Kode undangan:** 6 karakter dari alfabet tanpa karakter mudah tertukar (`ABCDEFGHJKMNPQRSTUVWXYZ23456789`), berlaku 30 menit, sekali pakai, dan hanya bisa dibuat oleh pengguna yang sudah login serta mencentang persetujuan.
+- **Kode undangan:** 6 karakter dari alfabet tanpa karakter mudah tertukar (`ABCDEFGHJKMNPQRSTUVWXYZ23456789`), berlaku 30 menit, sekali pakai, dan hanya bisa dibuat oleh pemilik sesi perangkat yang sudah mencentang persetujuan.
 - **Penandatanganan rilis Android:** `android/app/build.gradle.kts` masih memakai debug keystore untuk build `release` (default template Flutter). Ganti dengan keystore produksi sebelum dipublikasikan.
-- **Firebase Spark:** paket gratis sudah cukup untuk pemakaian pribadi; pantau kuota harian Firestore.
+- **Firebase Spark:** paket gratis sudah cukup untuk pemakaian pribadi; pantau kuota harian Firestore. Proyek `couple-519016` bergantung pada provider **Email/Password** yang tetap aktif; bila dinonaktifkan di console, pembuatan sesi perangkat baru akan gagal.
+- **Tanpa nama kustom:** nama tampilan otomatis berbentuk "Pengguna XXXX" (empat karakter dari UID). Nama ini yang dilihat pasangan di peta dan riwayat.
 - **Notifikasi pengakhiran pasangan:** pihak yang menekan "Akhiri pasangan" langsung kembali ke layar pairing tanpa banner; pasangannya melihat layar pairing dengan pemberitahuan "Pasangan telah mengakhiri berbagi lokasi.".
 
 ## Situs unduhan (`website/`)
@@ -235,7 +236,7 @@ python -m http.server 8000
 Repo terhubung ke Vercel dan `vercel.json` di akar repo mengatur hosting tanpa perlu mengubah Root Directory di dashboard:
 
 - `outputDirectory` menunjuk ke `website`, sehingga `/` langsung membuka halaman unduhan (bukan 404) dan CSS, ikon, serta font termuat dari akar domain.
-- `redirects` mengarahkan `/unduh/couple-locator-1.0.0-debug.apk` ke aset GitHub Release `apk-debug-1.0.0`. Berkas APK tidak ikut Git dan melebihi batas 100 MB berkas statis Vercel Hobby, jadi aset rilis inilah yang diunduh pengunjung.
+- `redirects` mengarahkan `/unduh/couple-locator-1.1.0.apk` ke aset GitHub Release `v1.1.0` (`https://github.com/mdaffaalaudintrenggale/couple/releases/download/v1.1.0/couple-locator-1.1.0.apk`). Berkas APK tidak ikut Git (diabaikan `.gitignore`), jadi aset rilis inilah yang diunduh pengunjung.
 
 Setiap push ke `main` memicu deploy ulang otomatis. Jika deploy dilakukan manual:
 
@@ -243,16 +244,17 @@ Setiap push ke `main` memicu deploy ulang otomatis. Jika deploy dilakukan manual
 npx vercel --prod
 ```
 
-Untuk memperbarui APK di Vercel: buat GitHub Release dengan tag baru (atau ganti aset pada tag `apk-debug-1.0.0`), lalu perbarui URL di `redirects` pada `vercel.json`, `website/index.html`, dan README ini.
+Untuk memperbarui APK di Vercel: buat GitHub Release dengan tag baru (atau ganti aset pada tag `v1.1.0`), lalu perbarui URL di `redirects` pada `vercel.json`, `website/index.html`, dan README ini.
 
 ### Firebase Hosting
 
 Blok `hosting` di `firebase.json` menunjuk ke folder `website`, mengabaikan berkas tersembunyi, dan memberi header cache satu jam untuk `/unduh/**`. Karena `website/unduh/` berisi APK, hosting ini menyajikan unduhan langsung dari domain sendiri (redirect Vercel tidak berlaku di sini):
 
 ```bash
-firebase use <project-id-kamu>
 firebase deploy --only hosting
 ```
+
+Proyek default sudah diatur ke `couple-519016` lewat `.firebaserc`.
 
 Font (Cabinet Grotesk dari Fontshare, Literata dari Google Fonts) dimuat dari CDN; tanpa internet halaman tetap terbaca dengan font sistem.
 
@@ -260,8 +262,9 @@ Font (Cabinet Grotesk dari Fontshare, Literata dari Google Fonts) dimuat dari CD
 
 ```
 lib/
-  main.dart                          Inisialisasi foreground task, Firebase, locale, routing awal
-  app.dart                           MaterialApp + lokalisasi Indonesia (material_ui)
+  main.dart                          Inisialisasi foreground task, locale, lalu runApp
+  app.dart                           MaterialApp + lokalisasi + StartupGate (init Firebase, coba lagi)
+  firebase_options.dart              Opsi Firebase proyek couple-519016 (Android & iOS)
   core/
     theme.dart                       Tema Material 3
     utils.dart                       Pembuat/normalisasi kode, format tanggal & jarak
@@ -270,23 +273,23 @@ lib/
     member_location.dart             Model lokasi anggota
     pair_code.dart                   Info kode undangan
   services/
-    auth_service.dart                Auth email/password + profil users/{uid}
+    auth_service.dart                Sesi perangkat otomatis + profil users/{uid}
     couple_service.dart              Pairing, kode undangan, akhir pasangan (transaksi)
     location_writer.dart             Tulis lokasi terbaru + titik riwayat
     location_background_task.dart    TaskHandler isolate foreground service (Android)
     location_sharing_controller.dart Pengendali sakelar berbagi Android/iOS
   screens/
-    auth_gate.dart / home_gate.dart  Gerbang status login → pairing → layar utama
-    login_screen.dart                Masuk / daftar
+    auth_gate.dart                   Sesi perangkat otomatis → HomeGate (tanpa layar login)
+    home_gate.dart                   Belum punya pasangan → pairing; sudah aktif → layar utama
     pairing_screen.dart              Buat kode/QR, masukkan kode, persetujuan
     main_screen.dart                 Peta lokasi real-time + panel status
     history_screen.dart              Riwayat perjalanan (peta rute + daftar)
-    settings_screen.dart             Akun, izin perangkat, prinsip, aksi berisiko
-    setup_error_app.dart             Layar instruksi bila Firebase belum dikonfigurasi
+    settings_screen.dart             Profil perangkat, izin perangkat, prinsip, akhir pasangan
   widgets/app_widgets.dart           Komponen bersama
 android/app/src/main/AndroidManifest.xml  Izin + service foreground bertipe location (stopWithTask=false)
 ios/Runner/Info.plist                     Deskripsi izin lokasi + UIBackgroundModes
 firestore.rules / firebase.json / firestore.indexes.json  Aturan & konfigurasi Firestore + Firebase Hosting (website/)
+.firebaserc                          Proyek default Firebase: couple-519016
 vercel.json                          Output directory website + redirect unduhan ke GitHub Release
 test/                                Unit test Dart (utilitas & model)
 rules-test/                          Uji aturan Firestore terhadap emulator (Node)

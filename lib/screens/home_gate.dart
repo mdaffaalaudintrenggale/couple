@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,13 +43,6 @@ class _HomeGateState extends State<HomeGate> {
     setState(() {
       _userStream = _db.collection('users').doc(widget.user.uid).snapshots();
     });
-  }
-
-  Future<void> _signOut() async {
-    unawaited(LocationSharingController.instance.shutdownAndStop());
-    try {
-      await _auth.signOut();
-    } catch (_) {}
   }
 
   void _ensureUserDocument() {
@@ -113,9 +104,8 @@ class _HomeGateState extends State<HomeGate> {
           ) {
             if (userSnap.hasError) {
               return ErrorScaffold(
-                message: 'Tidak bisa memuat profil pengguna. Periksa koneksi internet dan aturan Firestore.',
+                message: 'Tidak bisa memuat profil pengguna. Periksa koneksi internet lalu coba lagi.',
                 onRetry: _retryUser,
-                onSignOut: _signOut,
               );
             }
             if (!userSnap.hasData) return const SplashScreen();
@@ -148,8 +138,8 @@ class _HomeGateState extends State<HomeGate> {
                   ) {
                     if (coupleSnap.hasError) {
                       return ErrorScaffold(
-                        message: 'Tidak bisa memuat data pasangan. Periksa koneksi internet.',
-                        onSignOut: _signOut,
+                        message: 'Tidak bisa memuat data pasangan. Periksa koneksi internet lalu coba lagi.',
+                        onRetry: _retryUser,
                       );
                     }
                     if (!coupleSnap.hasData) return const SplashScreen();

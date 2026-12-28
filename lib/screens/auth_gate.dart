@@ -1,13 +1,16 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../services/auth_service.dart';
 import '../widgets/app_widgets.dart';
 import 'home_gate.dart';
-import 'login_screen.dart';
 
-/// Menentukan layar awal berdasarkan status autentikasi Firebase:
-/// - belum masuk -> [LoginScreen]
-/// - sudah masuk -> [HomeGate]
+/// Gerbang awal tanpa layar daftar atau masuk.
+///
+/// Sesi perangkat disiapkan diam-diam lewat [AuthService.ensureSession]:
+/// - berhasil -> [HomeGate] (menu sambungkan pasangan, atau peta bila sudah
+///   terhubung)
+/// - gagal (mis. tidak ada internet) -> pesan singkat dengan tombol coba lagi
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
 
@@ -16,26 +19,41 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
-  // Disimpan sekali agar stream tidak dibuat ulang setiap rebuild.
-  late final Stream<User?> _authState = FirebaseAuth.instance
-      .authStateChanges();
+  final AuthService _auth = AuthService();
+  late Future<User> _session;
+
+  @override
+  void initState() {
+    super.initState();
+    _session = _auth.ensureSession();
+  }
+
+  void _retry() {
+    setState(() {
+      _session = _auth.ensureSession();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<User?>(
-      stream: _authState,
-      builder: (BuildContext context, AsyncSnapshot<User?> snapshot) {
+    return FutureBuilder<User>(
+      future: _session,
+      builder: (BuildContext context, AsyncSnapshot<User> snapshot) {
         if (snapshot.hasError) {
-          return const ErrorScaffold(
-            message: 'Gagal memeriksa status masuk. Pastikan konfigurasi Firebase sudah benar, lalu buka ulang aplikasi.',
+          final Object error = snapshot.error!;
+          final bool offline =
+              error is FirebaseException &&
+              (error.code == 'unavailable' ||
+                  error.code == 'network-request-failed');
+          return ErrorScaffold(
+            message: offline
+                ? 'Tidak ada koneksi internet. Sambungkan HP ke internet, lalu coba lagi.'
+                : '${AuthService.errorMessage(error)} Periksa koneksi internet, lalu coba lagi.',
+            onRetry: _retry,
           );
         }
-        if (snapshot.connectionState == ConnectionState.waiting &&
-            !snapshot.hasData) {
-          return const SplashScreen();
-        }
-        final User? user = snapshot.data ?? FirebaseAuth.instance.currentUser;
-        if (user == null) return const LoginScreen();
+        final User? user = snapshot.data;
+        if (user == null) return const SplashScreen();
         return HomeGate(key: ValueKey<String>('home-${user.uid}'), user: user);
       },
     );

@@ -5,7 +5,6 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../core/utils.dart';
 import '../models/pair_code.dart';
-import '../services/auth_service.dart';
 import '../services/couple_service.dart';
 import '../widgets/app_widgets.dart';
 
@@ -33,7 +32,6 @@ class PairingScreen extends StatefulWidget {
 
 class _PairingScreenState extends State<PairingScreen> {
   final CoupleService _couples = CoupleService();
-  final AuthService _auth = AuthService();
   final TextEditingController _codeController = TextEditingController();
 
   int _tab = 0;
@@ -234,49 +232,12 @@ class _PairingScreenState extends State<PairingScreen> {
     }
   }
 
-  Future<void> _signOut() async {
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext ctx) => AlertDialog(
-        title: const Text('Keluar dari akun?'),
-        content: const Text('Kamu bisa masuk kembali kapan saja.'),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Keluar'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    try {
-      await _auth.signOut();
-    } catch (_) {
-      _snack('Gagal keluar. Coba lagi.');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Hubungkan Pasangan'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'Keluar',
-            onPressed: _signOut,
-            icon: const Icon(Icons.logout_rounded),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Hubungkan Pasangan')),
       body: SafeArea(
         top: false,
         child: ListView(

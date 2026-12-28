@@ -7,13 +7,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/utils.dart';
 import '../models/couple.dart';
-import '../services/auth_service.dart';
 import '../services/couple_service.dart';
 import '../services/location_sharing_controller.dart';
 import '../widgets/app_widgets.dart';
 
-/// Pengaturan: akun, pasangan, status izin perangkat, prinsip berbagi,
-/// serta aksi keluar akun dan mengakhiri pasangan.
+/// Pengaturan: profil perangkat, pasangan, status izin perangkat, prinsip
+/// berbagi, serta aksi mengakhiri pasangan.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
@@ -35,7 +34,6 @@ class _SettingsScreenState extends State<SettingsScreen>
   static const Color _okColor = Color(0xFF2E9E5B);
   static const Color _warnColor = Color(0xFFB26A00);
 
-  final AuthService _auth = AuthService();
   final CoupleService _couples = CoupleService();
   final LocationSharingController _sharing = LocationSharingController.instance;
 
@@ -45,7 +43,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   bool? _ignoringBattery;
   bool _loadingStatus = true;
 
-  /// `null`, `'signOut'`, atau `'unpair'` selama aksi berjalan.
+  /// `null` atau `'unpair'` selama aksi berjalan.
   String? _busyAction;
 
   bool get _android => Platform.isAndroid;
@@ -146,46 +144,6 @@ class _SettingsScreenState extends State<SettingsScreen>
   // ---------------------------------------------------------------------------
   // Aksi berisiko
   // ---------------------------------------------------------------------------
-
-  Future<void> _confirmSignOut() async {
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext ctx) => AlertDialog(
-        icon: const Icon(Icons.logout_rounded),
-        title: const Text('Keluar dari akun?'),
-        content: const Text(
-          'Berbagi lokasi di HP ini akan dihentikan. Kamu bisa masuk kembali kapan saja; '
-          'pasanganmu tetap terhubung sampai salah satu dari kalian mengakhiri pasangan.',
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Keluar'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-
-    final NavigatorState navigator = Navigator.of(context);
-    setState(() => _busyAction = 'signOut');
-    try {
-      await _sharing.shutdownAndStop();
-      await _auth.signOut();
-      if (!mounted) return;
-      // Kembali ke route pertama; AuthGate sudah berganti ke layar masuk.
-      navigator.popUntil((Route<dynamic> route) => route.isFirst);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _busyAction = null);
-      _showSnack('Gagal keluar. ${AuthService.errorMessage(e)}');
-    }
-  }
 
   Future<void> _confirmUnpair() async {
     final String partnerName = widget.couple.nameOf(
@@ -318,18 +276,6 @@ class _SettingsScreenState extends State<SettingsScreen>
             _buildPrinciplesCard(theme),
             const SizedBox(height: 22),
             OutlinedButton.icon(
-              onPressed: busy ? null : _confirmSignOut,
-              icon: _busyAction == 'signOut'
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2.2),
-                    )
-                  : const Icon(Icons.logout_rounded),
-              label: const Text('Keluar akun'),
-            ),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 foregroundColor: scheme.error,
                 side: BorderSide(color: scheme.error.withValues(alpha: 0.5)),
@@ -396,7 +342,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    widget.user.email ?? '-',
+                    'Terhubung otomatis di perangkat ini',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),

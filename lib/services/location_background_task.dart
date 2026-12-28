@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../firebase_options.dart';
 import 'location_writer.dart';
 
 /// Kunci data konfigurasi yang disimpan untuk task latar belakang.
@@ -92,9 +93,9 @@ class LocationTaskHandler extends TaskHandler {
     if (_firebaseReady) return;
     try {
       if (Firebase.apps.isEmpty) {
-        // Di Android, konfigurasi dibaca dari google-services.json
-        // (ditambahkan oleh `flutterfire configure`).
-        await Firebase.initializeApp();
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
       }
       _firebaseReady = true;
     } catch (_) {
@@ -133,7 +134,7 @@ class LocationTaskHandler extends TaskHandler {
         _authMisses++;
         await _updateNotification(
           title: sharePendingTitle,
-          text: 'Sesi berakhir — buka aplikasi untuk masuk kembali.',
+          text: 'Sesi berakhir — buka aplikasi untuk menyambung ulang.',
         );
         // Beri satu kesempatan pada tick berikutnya sebelum berhenti total,
         // supaya gangguan pemulihan sesi sesaat tidak langsung mematikan.

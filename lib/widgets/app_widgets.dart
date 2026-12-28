@@ -272,16 +272,10 @@ class MapPin extends StatelessWidget {
 
 /// Kerangka error sederhana dengan tombol aksi.
 class ErrorScaffold extends StatelessWidget {
-  const ErrorScaffold({
-    super.key,
-    required this.message,
-    this.onRetry,
-    this.onSignOut,
-  });
+  const ErrorScaffold({super.key, required this.message, this.onRetry});
 
   final String message;
   final VoidCallback? onRetry;
-  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -295,17 +289,6 @@ class ErrorScaffold extends StatelessWidget {
           onAction: onRetry,
         ),
       ),
-      bottomNavigationBar: onSignOut == null
-          ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: TextButton(
-                  onPressed: onSignOut,
-                  child: const Text('Keluar'),
-                ),
-              ),
-            ),
     );
   }
 }

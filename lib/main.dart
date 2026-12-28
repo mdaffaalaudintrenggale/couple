@@ -1,12 +1,8 @@
-import 'dart:async';
-
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
-import 'screens/setup_error_app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,22 +47,10 @@ Future<void> main() async {
     ),
   );
 
-  // --- Firebase ---
-  // Tanpa argumen opsi: Android membaca google-services.json dan iOS membaca
-  // GoogleService-Info.plist yang dihasilkan `flutterfire configure`.
-  Object? firebaseError;
-  try {
-    await Firebase.initializeApp();
-  } catch (error) {
-    firebaseError = error;
-  }
-
   // Data locale Indonesia untuk format tanggal (intl).
   await initializeDateFormatting('id_ID');
 
-  if (firebaseError != null) {
-    runApp(SetupErrorApp(error: firebaseError.toString()));
-    return;
-  }
+  // Firebase dan sesi perangkat disiapkan di dalam aplikasi (StartupGate dan
+  // AuthGate), sehingga pengguna langsung masuk ke menu tanpa layar konfigurasi.
   runApp(const CoupleLocatorApp());
 }
